@@ -16,7 +16,7 @@ namespace DotVVM.Framework.Configuration
         /// <summary>
         /// URL schemes permitted for redirects. By default only "http" and "https" are allowed.
         /// </summary>
-        [JsonPropertyName("allowedRedirectSchemes")]
+        [JsonProperty("allowedRedirectSchemes")]
         public ISet<string> AllowedRedirectSchemes => allowedRedirectSchemes;
         private readonly FreezableSet<string> allowedRedirectSchemes = new(comparer: StringComparer.OrdinalIgnoreCase) { "http", "https" };
 

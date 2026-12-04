@@ -1,8 +1,13 @@
 using System;
+using System.Collections.Generic;
 using System.Net;
 using System.Text;
 using DotVVM.Framework.Binding;
 using DotVVM.Framework.Binding.Expressions;
+using DotVVM.Framework.Compilation.ControlTree;
+using DotVVM.Framework.Compilation.ControlTree.Resolved;
+using DotVVM.Framework.Compilation.Validation;
+using DotVVM.Framework.Configuration;
 using DotVVM.Framework.Hosting;
 using DotVVM.Framework.ResourceManagement;
 using DotVVM.Framework.Security;
@@ -117,6 +122,19 @@ namespace DotVVM.Framework.Controls
             = DotvvmProperty.Register<string?, FileUpload>(c => c.NumberOfFilesIndicatorText, Resources.Controls.FileUpload_NumberOfFilesText, true);
 
         /// <summary>
+        /// Gets or sets the HTML shown in place of <see cref="NumberOfFilesIndicatorText"/>. The "{0}" placeholder is replaced with the file count.
+        /// </summary>
+        [MarkupOptions(AllowBinding = false)]
+        public string? NumberOfFilesIndicatorHtml
+        {
+            get { return (string?)GetValue(NumberOfFilesIndicatorHtmlProperty); }
+            set { SetValue(NumberOfFilesIndicatorHtmlProperty, value); }
+        }
+
+        public static readonly DotvvmProperty NumberOfFilesIndicatorHtmlProperty
+            = DotvvmProperty.Register<string?, FileUpload>(c => c.NumberOfFilesIndicatorHtml, null, true);
+
+        /// <summary>
         /// Gets or sets the text that appears when there is an error during the upload.
         /// </summary>
         public string? UploadErrorMessageText
@@ -126,7 +144,20 @@ namespace DotVVM.Framework.Controls
         }
 
         public static readonly DotvvmProperty UploadErrorMessageTextProperty
-            = DotvvmProperty.Register<string?, FileUpload>(c => c.UploadErrorMessageText, Resources.Controls.FileUpload_UploadErrorMessageText, true);
+            = DotvvmProperty.Register<string?, FileUpload>(c => c.UploadErrorMessageText, null, true);
+
+        /// <summary>
+        /// Gets or sets the HTML shown in place of <see cref="UploadErrorMessageText"/> when an upload fails.
+        /// </summary>
+        [MarkupOptions(AllowBinding = false)]
+        public string? UploadErrorMessageHtml
+        {
+            get { return (string?)GetValue(UploadErrorMessageHtmlProperty); }
+            set { SetValue(UploadErrorMessageHtmlProperty, value); }
+        }
+
+        public static readonly DotvvmProperty UploadErrorMessageHtmlProperty
+            = DotvvmProperty.Register<string?, FileUpload>(c => c.UploadErrorMessageHtml, null, true);
 
         /// <summary>
         /// Gets or sets the text that appears when all files are uploaded successfully.
@@ -138,7 +169,20 @@ namespace DotVVM.Framework.Controls
         }
 
         public static readonly DotvvmProperty SuccessMessageTextProperty
-            = DotvvmProperty.Register<string?, FileUpload>(c => c.SuccessMessageText, Resources.Controls.FileUpload_SuccessMessageText, true);
+            = DotvvmProperty.Register<string?, FileUpload>(c => c.SuccessMessageText, null, true);
+
+        /// <summary>
+        /// Gets or sets the HTML shown in place of <see cref="SuccessMessageText"/> when all files are uploaded successfully.
+        /// </summary>
+        [MarkupOptions(AllowBinding = false)]
+        public string? SuccessMessageHtml
+        {
+            get { return (string?)GetValue(SuccessMessageHtmlProperty); }
+            set { SetValue(SuccessMessageHtmlProperty, value); }
+        }
+
+        public static readonly DotvvmProperty SuccessMessageHtmlProperty
+            = DotvvmProperty.Register<string?, FileUpload>(c => c.SuccessMessageHtml, null, true);
 
         /// <summary>
         /// Gets or sets a command that is triggered when the upload is complete.
@@ -197,7 +241,20 @@ namespace DotVVM.Framework.Controls
         {
             // render result
             writer.AddAttribute("class", "dotvvm-upload-result");
-            writer.AddKnockoutDataBind("html", $"Error() ? {KnockoutHelper.MakeStringLiteral(UploadErrorMessageText!)} : {KnockoutHelper.MakeStringLiteral(SuccessMessageText!)}");
+            if (IsPropertySet(UploadErrorMessageHtmlProperty) || IsPropertySet(SuccessMessageHtmlProperty))
+            {
+                var error = UploadErrorMessageHtml;
+                var success = SuccessMessageHtml;
+                if (error is null || success is null)
+                    throw new DotvvmControlException(this, "SuccessMessageHtml and UploadErrorMessageHtml must both be set.");
+                writer.AddKnockoutDataBind("html", $"Error() ? {KnockoutHelper.MakeStringLiteral(error)} : {KnockoutHelper.MakeStringLiteral(success)}");
+            }
+            else
+            {
+                var error = UploadErrorMessageText ?? Resources.Controls.FileUpload_UploadErrorMessageText;
+                var success = SuccessMessageText ?? Resources.Controls.FileUpload_SuccessMessageText;
+                writer.AddKnockoutDataBind("text", $"Error() ? {KnockoutHelper.MakeStringLiteral(error)} : {KnockoutHelper.MakeStringLiteral(success)}");
+            }
             writer.AddKnockoutDataBind("attr", "{ title: Error }");
             writer.AddKnockoutDataBind("css", "{ 'dotvvm-upload-result-success': !Error(), 'dotvvm-upload-result-error': Error }");
             writer.AddKnockoutDataBind("visible", "!IsBusy() && Files().length > 0");
@@ -222,7 +279,15 @@ namespace DotVVM.Framework.Controls
         {
             // render upload files
             writer.AddAttribute("class", "dotvvm-upload-files");
-            writer.AddKnockoutDataBind("html", $"dotvvm.globalize.format({KnockoutHelper.MakeStringLiteral(NumberOfFilesIndicatorText!)}, Files().length)");
+            if (IsPropertySet(NumberOfFilesIndicatorHtmlProperty))
+            {
+                writer.AddKnockoutDataBind("html", $"dotvvm.globalize.format({KnockoutHelper.MakeStringLiteral(NumberOfFilesIndicatorHtml ?? "")}, Files().length)");
+
+            }
+            else
+            {
+                writer.AddKnockoutDataBind("text", $"dotvvm.globalize.format({KnockoutHelper.MakeStringLiteral(NumberOfFilesIndicatorText ?? "")}, Files().length)");
+            }
             writer.RenderBeginTag("span");
             writer.RenderEndTag();
         }
@@ -278,6 +343,34 @@ namespace DotVVM.Framework.Controls
         private string GetFileUploadHandlerUrl()
         {
             return "~/" + HostingConstants.FileUploadHandlerMatchUrl;
+        }
+
+        [ControlUsageValidator]
+        public static IEnumerable<ControlUsageError> ValidateUsage(ResolvedControl control)
+        {
+            if (control.HasProperty(SuccessMessageHtmlProperty) != control.HasProperty(UploadErrorMessageHtmlProperty))
+            {
+                yield return new ControlUsageError(
+                    $"SuccessMessageHtml and UploadErrorMessageHtml must both be set.",
+                    control.GetProperty(UploadErrorMessageHtmlProperty)?.DothtmlNode,
+                    control.GetProperty(SuccessMessageHtmlProperty)?.DothtmlNode);
+            }
+
+            foreach (var (prop1, prop2) in new [] {
+                (SuccessMessageHtmlProperty, SuccessMessageTextProperty),
+                (UploadErrorMessageHtmlProperty, UploadErrorMessageTextProperty),
+                (NumberOfFilesIndicatorHtmlProperty, NumberOfFilesIndicatorTextProperty)
+            })
+            {
+                if (control.HasProperty(prop1) && control.HasProperty(prop2))
+                {
+                    yield return new ControlUsageError(
+                        $"{prop1.Name} and {prop2.Name} cannot be set at the same time.",
+                        control.GetProperty(prop1)?.DothtmlNode,
+                        control.GetProperty(prop2)?.DothtmlNode
+                    );
+                }
+            }
         }
     }
 }
