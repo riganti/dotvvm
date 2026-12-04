@@ -391,8 +391,26 @@ namespace DotVVM.Framework.Tests.ControlTests
                 <!-- output should be the same in Client/Server rendering -->
                 <dot:FileUpload UploadedFiles={{value: Files}}
                     RenderSettings.Mode={renderMode} />
+                <dot:FileUpload UploadedFiles={{value: Files}}
+                    NumberOfFilesIndicatorHtml='&lt;b&gt;{{0}}&lt;/b&gt; files'
+                    SuccessMessageHtml='&lt;b&gt;Done&lt;/b&gt;'
+                    UploadErrorMessageHtml='&lt;b&gt;Failed&lt;/b&gt;' RenderSettings.Mode={renderMode} />
+                <dot:FileUpload UploadedFiles={{value: Files}} UploadErrorMessageText='&lt;failed&gt;'
+                    SuccessMessageText='&lt;done&gt;' RenderSettings.Mode={renderMode} />
             ", fileName: $"FileUpload-{renderMode}");
             check.CheckString(r.FormattedHtml, fileExtension: "html");
+        }
+
+        [DataTestMethod]
+        [DataRow("UploadErrorMessageHtml", "SuccessMessageText")]
+        [DataRow("SuccessMessageHtml", "UploadErrorMessageText")]
+        public async Task FileUpload_MixedResultMessageFormats(string htmlProperty, string textProperty)
+        {
+            var exception = await Assert.ThrowsExceptionAsync<DotvvmCompilationException>(() =>
+                cth.RunPage(typeof(BasicTestViewModel), $@"
+                    <dot:FileUpload UploadedFiles={{value: Files}} {htmlProperty}='message' {textProperty}='message' />
+                ", fileName: $"FileUpload-{htmlProperty}-{textProperty}"));
+            StringAssert.Contains(exception.Message, $"SuccessMessageHtml and UploadErrorMessageHtml must both be set");
         }
 
         [TestMethod]
