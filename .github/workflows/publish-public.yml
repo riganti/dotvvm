@@ -72,11 +72,17 @@ jobs:
   copy-npm-packages:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - id: include-check
+        env:
+          INCLUDE: ${{ inputs.include }}
+          EXCLUDE: ${{ inputs.exclude }}
         run: >
-          if ((("${{ inputs.include }}" -eq '*') -or ("${{ inputs.include }}" -match "dotvvm-types")) -and `
-            ("${{ inputs.exclude }}" -notmatch "dotvvm-types")) {
+          if ((($env:INCLUDE -eq '*') -or ($env:INCLUDE -match "dotvvm-types")) -and `
+            ($env:EXCLUDE -notmatch "dotvvm-types")) {
             Write-Output "match=true" >> $env:GITHUB_OUTPUT
           } else {
             Write-Output "Skipping the publish of dotvvm-types."
@@ -86,6 +92,15 @@ jobs:
 
       - uses: actions/checkout@v3
         if: steps.include-check.outputs.match == 'true'
+
+      - uses: actions/setup-node@v6
+        if: steps.include-check.outputs.match == 'true'
+        with:
+          node-version: '24'
+
+      - name: Upgrade npm
+        if: steps.include-check.outputs.match == 'true'
+        run: npm install -g npm@latest
 
       - name: Make the 'artifacts' directory
         if: steps.include-check.outputs.match == 'true'
@@ -107,18 +122,8 @@ jobs:
         if: steps.include-check.outputs.match == 'true'
         env:
           VERSION: ${{ inputs.version }}
-        run: npm install "dotvvm-types${VERSION:+@$VERSION}"
+        run: npm install --ignore-scripts "dotvvm-types${VERSION:+@$VERSION}"
         working-directory: ./artifacts
-
-      - name: Set public npm registry
-        if: steps.include-check.outputs.match == 'true'
-        run: >
-          ${{ github.workspace }}/ci/scripts/Set-NpmRegistry.ps1 `
-            -targetDirectory "." `
-            -registry "https://registry.npmjs.org/" `
-            -authToken "${{ secrets.PUBLIC_NPM_PAT }}"
-        shell: pwsh
-        working-directory: ./artifacts/node_modules/dotvvm-types
 
       - name: Publish dotvvm-types to registry.npmjs.org
         if: steps.include-check.outputs.match == 'true'
@@ -132,5 +137,5 @@ jobs:
           }
           $semver = [semver]$version
           $channel = if ($semver.PreReleaseLabel) { 'preview' } else { 'release' }
-          npm publish --verbose --tag "$channel-$($semver.Major).$($semver.Minor)"
+          npm publish --verbose --registry https://registry.npmjs.org/ --ignore-scripts --tag "$channel-$($semver.Major).$($semver.Minor)"
         working-directory: ./artifacts/node_modules/dotvvm-types
