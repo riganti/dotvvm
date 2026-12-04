@@ -127,10 +127,16 @@ jobs:
 
           $env:NODE_AUTH_TOKEN = ""
           foreach ($package in $selectedPackages) {
+            $version = (Get-Content -Raw "./node_modules/$package/package.json" | ConvertFrom-Json).version
+            if ($env:VERSION -and $version -cne $env:VERSION) {
+              throw "Downloaded $package@$version, expected $env:VERSION."
+            }
+            $semver = [semver]$version
+            $channel = if ($semver.PreReleaseLabel) { 'preview' } else { 'release' }
             npm publish --verbose "./node_modules/$package" `
                 --registry https://registry.npmjs.org `
                 --ignore-scripts `
-                ${{ inputs.dry-run && '--dry-run' || '' }} --tag latest
+                ${{ inputs.dry-run && '--dry-run' || '' }} --tag "$channel-$($semver.Major).$($semver.Minor)"
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
         shell: pwsh
