@@ -14,6 +14,13 @@ namespace DotVVM.Framework.Configuration
     public class DotvvmSecurityConfiguration
     {
         /// <summary>
+        /// URL schemes permitted for redirects. By default only "http" and "https" are allowed.
+        /// </summary>
+        [JsonPropertyName("allowedRedirectSchemes")]
+        public ISet<string> AllowedRedirectSchemes => allowedRedirectSchemes;
+        private readonly FreezableSet<string> allowedRedirectSchemes = new(comparer: StringComparer.OrdinalIgnoreCase) { "http", "https" };
+
+        /// <summary>
         /// Gets or sets name of HTTP cookie used for Session ID
         /// </summary>
         [JsonProperty("sessionIdCookieName", DefaultValueHandling = DefaultValueHandling.Ignore)]
@@ -98,6 +105,7 @@ namespace DotVVM.Framework.Configuration
         public void Freeze()
         {
             this.isFrozen = true;
+            this.allowedRedirectSchemes.Freeze();
             this.FrameOptionsSameOrigin.Freeze();
             this.FrameOptionsCrossOrigin.Freeze();
             this.XssProtectionHeader.Freeze();
