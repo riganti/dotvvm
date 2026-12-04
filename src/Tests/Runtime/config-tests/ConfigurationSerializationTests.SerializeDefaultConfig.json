@@ -730,15 +730,24 @@
         "type": "System.Nullable`1[[System.Int32, CoreLibrary]]",
         "onlyHardcoded": true
       },
+      "NumberOfFilesIndicatorHtml": {
+        "type": "System.String",
+        "isValueInherited": true,
+        "onlyHardcoded": true
+      },
       "NumberOfFilesIndicatorText": {
         "type": "System.String",
         "isValueInherited": true,
         "defaultValue": "{0} files"
       },
-      "SuccessMessageText": {
+      "SuccessMessageHtml": {
         "type": "System.String",
         "isValueInherited": true,
-        "defaultValue": "The files were uploaded successfully."
+        "onlyHardcoded": true
+      },
+      "SuccessMessageText": {
+        "type": "System.String",
+        "isValueInherited": true
       },
       "UploadButtonText": {
         "type": "System.String",
@@ -755,10 +764,14 @@
         "required": true,
         "onlyBindings": true
       },
-      "UploadErrorMessageText": {
+      "UploadErrorMessageHtml": {
         "type": "System.String",
         "isValueInherited": true,
-        "defaultValue": "Error occurred."
+        "onlyHardcoded": true
+      },
+      "UploadErrorMessageText": {
+        "type": "System.String",
+        "isValueInherited": true
       }
     },
     "DotVVM.Framework.Controls.FormControls": {
