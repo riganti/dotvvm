@@ -105,9 +105,9 @@ jobs:
 
       - name: Download dotvvm-types
         if: steps.include-check.outputs.match == 'true'
-        run: >
-          npm install "dotvvm-types@${{ inputs.version }}" ;
-          ls
+        env:
+          VERSION: ${{ inputs.version }}
+        run: npm install "dotvvm-types${VERSION:+@$VERSION}"
         working-directory: ./artifacts
 
       - name: Set public npm registry
@@ -122,5 +122,15 @@ jobs:
 
       - name: Publish dotvvm-types to registry.npmjs.org
         if: steps.include-check.outputs.match == 'true'
-        run: npm publish --verbose
+        env:
+          REQUESTED_VERSION: ${{ inputs.version }}
+        shell: pwsh
+        run: |
+          $version = (Get-Content -Raw package.json | ConvertFrom-Json).version
+          if ($env:REQUESTED_VERSION -and $version -cne $env:REQUESTED_VERSION) {
+            throw "Downloaded dotvvm-types@$version, expected $env:REQUESTED_VERSION."
+          }
+          $semver = [semver]$version
+          $channel = if ($semver.PreReleaseLabel) { 'preview' } else { 'release' }
+          npm publish --verbose --tag "$channel-$($semver.Major).$($semver.Minor)"
         working-directory: ./artifacts/node_modules/dotvvm-types
