@@ -3,6 +3,11 @@ name: publish-public
 on:
   workflow_dispatch:
     inputs:
+      nuget-user:
+        type: string
+        default: "hercegtomas"
+        description: NuGet.org username associated with the trusted publishing policy
+        required: true
       include:
         type: string
         default: "*"
@@ -23,12 +28,22 @@ jobs:
   copy-nuget-packages:
     runs-on: windows-latest
     timeout-minutes: 10
+    environment: public
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@v3
 
       - uses: nuget/setup-nuget@v1
         with:
           nuget-version: "6.x"
+
+      - name: Log in to NuGet.org
+        id: nuget-login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ inputs.nuget-user }}
 
       - name: Add internal NuGet feed
         run: >
@@ -40,13 +55,18 @@ jobs:
         shell: pwsh
 
       - name: Publish to NuGet.org
+        env:
+          NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
+          INCLUDE: ${{ inputs.include }}
+          EXCLUDE: ${{ inputs.exclude }}
+          VERSION: ${{ inputs.version }}
         run: >
           ./ci/scripts/Copy-NuGetPackages.ps1 `
             -root "${{ github.workspace }}" `
-            -nuGetOrgApiKey "${{ secrets.NUGET_ORG_API_KEY }}" `
-            -include '${{ inputs.include }}' `
-            -exclude '${{ inputs.exclude }}' `
-            -version "${{ inputs.version }}"
+            -nuGetOrgApiKey "$env:NUGET_API_KEY" `
+            -include "$env:INCLUDE" `
+            -exclude "$env:EXCLUDE" `
+            -version "$env:VERSION"
         shell: pwsh
 
   copy-npm-packages:
