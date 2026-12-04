@@ -75,6 +75,9 @@ jobs:
   copy-npm-packages:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    concurrency:
+      group: public-npm-publish
+      queue: max
     steps:
       - uses: actions/checkout@v3
 
@@ -121,22 +124,38 @@ jobs:
             $packageSpecs = @($selectedPackages | ForEach-Object {
               if ([string]::IsNullOrWhiteSpace($env:VERSION)) { $_ } else { "$_@$env:VERSION" }
             })
-            npm install @packageSpecs
+            npm install --ignore-scripts @packageSpecs
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
 
           $env:NODE_AUTH_TOKEN = ""
+          $registry = 'https://registry.npmjs.org'
           foreach ($package in $selectedPackages) {
             $version = (Get-Content -Raw "./node_modules/$package/package.json" | ConvertFrom-Json).version
             if ($env:VERSION -and $version -cne $env:VERSION) {
               throw "Downloaded $package@$version, expected $env:VERSION."
             }
             $semver = [semver]$version
-            $channel = if ($semver.PreReleaseLabel) { 'preview' } else { 'release' }
+            $line = "$($semver.Major).$($semver.Minor)"
+            $tag = "preview-$line"
+            if (-not $semver.PreReleaseLabel) {
+              $response = Invoke-WebRequest "$registry/$package" -SkipHttpErrorCheck
+              if ($response.StatusCode -eq 404) {
+                $tag = 'latest'
+              } elseif ($response.StatusCode -eq 200) {
+                $versions = ($response.Content | ConvertFrom-Json -AsHashtable).versions.Keys
+                if (-not $versions) { throw "No versions in npm metadata for $package." }
+                $newerStable = $versions | ForEach-Object { [semver]$_ } |
+                  Where-Object { -not $_.PreReleaseLabel -and $_ -gt $semver } | Select-Object -First 1
+                $tag = if ($newerStable) { "release-$line" } else { 'latest' }
+              } else {
+                throw "Could not read npm metadata for $package (HTTP $($response.StatusCode))."
+              }
+            }
             npm publish --verbose "./node_modules/$package" `
-                --registry https://registry.npmjs.org `
+                --registry $registry `
                 --ignore-scripts `
-                ${{ inputs.dry-run && '--dry-run' || '' }} --tag "$channel-$($semver.Major).$($semver.Minor)"
+                ${{ inputs.dry-run && '--dry-run' || '' }} --tag $tag
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
         shell: pwsh
