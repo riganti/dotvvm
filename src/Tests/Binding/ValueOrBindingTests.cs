@@ -71,6 +71,15 @@ namespace DotVVM.Framework.Binding
         }
 
         [TestMethod]
+        public void ToString_FormatsNumericValuesWithInvariantCulture()
+        {
+            DotVVM.Framework.Tests.CultureUtils.RunWithCulture("cs-CZ", () =>
+            {
+                Assert.AreEqual("1.5", new ValueOrBinding<double>(1.5).ToString());
+            });
+        }
+
+        [TestMethod]
         public void GetValueAndGetBinding_RejectWrongState()
         {
             var binding = Binding<int>(nameof(TestViewModel.Number));
