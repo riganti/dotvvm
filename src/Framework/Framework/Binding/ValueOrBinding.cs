@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.Text.Json;
 using DotVVM.Framework.Binding.Expressions;
 using DotVVM.Framework.Binding.Properties;
@@ -192,7 +193,9 @@ namespace DotVVM.Framework.Binding
 
         public override string? ToString() =>
             HasBinding ? binding.ToString() :
-            value is null ? "null" : value.ToString();
+            value is null ? "null" :
+            ReflectionUtils.IsNumericType(value.GetType()) ? Convert.ToString(value, CultureInfo.InvariantCulture) :
+            value.ToString();
 
     }
 }
