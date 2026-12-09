@@ -1,6 +1,7 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using DotVVM.Framework.Routing;
 using DotVVM.Framework.Configuration;
@@ -37,6 +38,43 @@ namespace DotVVM.Framework.Tests.Routing
 
             Assert.ThrowsException<DotvvmInterruptRequestExecutionException>(() =>
                 localizablePresenter.ProcessRequest(context));
+        }
+
+        [DataTestMethod]
+        [DataRow("en-x-dotvvm")]
+        [DataRow("ENUS")]
+        public void LocalizablePresenter_RejectsUnlistedCultureNames(string cultureName)
+        {
+            var config = DotvvmConfiguration.CreateDefault();
+            var context = DotvvmTestHelper.CreateContext(config);
+            context.Parameters["Lang"] = cultureName;
+            context.Query = new TestQueryCollection { ["Lang"] = cultureName };
+
+            var parameterPresenter = LocalizablePresenter.BasedOnParameter("Lang", redirectWhenNotFound: false)(config.ServiceProvider);
+            var queryPresenter = LocalizablePresenter.BasedOnQuery("Lang", redirectWhenNotFound: false)(config.ServiceProvider);
+
+            Assert.AreEqual(cultureName, Assert.ThrowsException<CultureNotFoundException>(() => parameterPresenter.ProcessRequest(context)).InvalidCultureName);
+            Assert.AreEqual(cultureName, Assert.ThrowsException<CultureNotFoundException>(() => queryPresenter.ProcessRequest(context)).InvalidCultureName);
+        }
+
+        [DataTestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public async Task LocalizablePresenter_AcceptsCultureNamesIgnoringCase(bool useQuery)
+        {
+            var context = DotvvmTestHelper.CreateContext(requestType: DotvvmRequestType.Unknown);
+            context.Parameters["Lang"] = "EN-us";
+            context.Query = new TestQueryCollection { ["Lang"] = "EN-us" };
+
+            var presenterFactory = useQuery ? LocalizablePresenter.BasedOnQuery("Lang") : LocalizablePresenter.BasedOnParameter("Lang");
+            var request = presenterFactory(context.Services).ProcessRequest(context);
+
+            await Assert.ThrowsExceptionAsync<DotvvmInterruptRequestExecutionException>(() => request);
+            Assert.AreEqual(405, context.HttpContext.Response.StatusCode);
+            Assert.AreEqual("en-US", CultureInfo.CurrentCulture.Name);
+            Assert.AreEqual("en-US", CultureInfo.CurrentUICulture.Name);
+            Assert.IsTrue(CultureInfo.CurrentCulture.IsReadOnly);
+            Assert.IsFalse(CultureInfo.CurrentCulture.UseUserOverride);
         }
 
 
