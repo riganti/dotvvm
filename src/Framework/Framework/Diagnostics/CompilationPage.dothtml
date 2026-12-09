@@ -17,6 +17,7 @@
     <dot:Button Click="{command: CompileAll(true)}"
                 Text="Force recompile all"
                 class="execute" />
+    <span role="status">{{value: CompilationMessage}}</span>
     <dot:UpdateProgress class="compile-progress">
         <div>Compiling<span>.</span><span>.</span><span>.</span></div>
     </dot:UpdateProgress>

@@ -23,6 +23,24 @@ namespace DotVVM.Framework.Configuration
         public DotvvmGlobal3StateFeatureFlag ReloadMarkupFiles { get; } = new("Dotvvm3StateFeatureFlag.ReloadMarkupFiles");
 
         /// <summary>
+        /// Limit of forced recompile runs from the compilation status page, if running in Production environment.
+        /// Default is 100, 0 means no re-compilation is allowed, set to int.MaxValue to effectively disable the limit.
+        /// </summary>
+        [JsonPropertyName("maxDiagnosticRecompileAttempts")]
+        public int MaxDiagnosticRecompileAttempts
+        {
+            get { return maxDiagnosticRecompileAttempts; }
+            set
+            {
+                ThrowIfFrozen();
+                if (value < 0)
+                    throw new ArgumentOutOfRangeException(nameof(value));
+                maxDiagnosticRecompileAttempts = value;
+            }
+        }
+        private int maxDiagnosticRecompileAttempts = 100;
+
+        /// <summary>
         /// When enabled, command and staticCommand requests are compressed client-side and DotVVM accepts the compressed requests.
         /// It is enabled by default in Production mode.
         /// See <see cref="MaxPostbackSizeBytes" /> to limit the impact of potential decompression bomb. Although compression may be enabled only for specific routes, DotVVM does not check authentication before decompressing the request.
