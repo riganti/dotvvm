@@ -241,6 +241,7 @@ namespace DotVVM.Framework.ViewModel.Serialization
             // add current object to encrypted values, this is needed because one property can potentially contain more objects (is a collection)
             block.Add(Call(encryptedValuesReader, nameof(EncryptedValuesReader.Nest), Type.EmptyTypes));
 
+            var seenPropertyWords = new List<ParameterExpression>();
             var propertiesSwitch = new List<(string fieldName, Expression readExpression)>();
 
             // iterate through all properties even if they're gonna get skipped
@@ -333,8 +334,18 @@ namespace DotVVM.Framework.ViewModel.Serialization
                     );
                 }
 
+                // check that property was not deserialized already
+                var bitIndex = propertiesSwitch.Count % 64;
+                if (bitIndex == 0)
+                    seenPropertyWords.Add(Variable(typeof(ulong), "seenProperties" + seenPropertyWords.Count));
+                var propDuplicateCheck = Call(
+                        JsonSerializationCodegenFragments.MarkPropertySeenMethod,
+                        seenPropertyWords[^1],
+                        Constant((byte)bitIndex),
+                        currentProperty
+                );
 
-                propertiesSwitch.Add((property.Name, body));
+                propertiesSwitch.Add((property.Name, Block(propDuplicateCheck, body)));
             }
 
             // while((currentProperty = JsonSerializationCodegenFragments.TryReadNextProperty(ref reader)) != null)
@@ -372,7 +383,7 @@ namespace DotVVM.Framework.ViewModel.Serialization
 
             // build the lambda expression
             var ex = Lambda<ReaderDelegate<T>>(
-                Block(typeof(T), [ currentProperty, readerTmp, ..propertyVars.Values ], block).OptimizeConstants(),
+                Block(typeof(T), [ currentProperty, readerTmp, ..seenPropertyWords, ..propertyVars.Values ], block).OptimizeConstants(),
                 reader, jsonOptions, value, allowPopulate, encryptedValuesReader, state);
             return expressionCompiler.Compile(ex);
         }
@@ -792,6 +803,20 @@ namespace DotVVM.Framework.ViewModel.Serialization
 
     internal static class JsonSerializationCodegenFragments
     {
+        public static readonly MethodInfo MarkPropertySeenMethod = typeof(JsonSerializationCodegenFragments).GetMethod(nameof(MarkPropertySeen), BindingFlags.NonPublic | BindingFlags.Static).NotNull();
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static void MarkPropertySeen(ref ulong word, byte index, string name)
+        {
+            var mask = 1UL << index;
+            if ((word & mask) != 0)
+                ThrowDuplicateProperty(name);
+            word |= mask;
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void ThrowDuplicateProperty(string name) =>
+            throw new JsonException($"View-model property '{name}' was specified more than once.");
+
         public static readonly MethodInfo ReadAssertMethod = typeof(JsonSerializationCodegenFragments).GetMethod(nameof(ReadAssert), BindingFlags.NonPublic | BindingFlags.Static).NotNull();
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static void ReadAssert(ref Utf8JsonReader reader, JsonTokenType tokenType)
