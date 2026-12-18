@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Collections.ObjectModel;
+using System.Runtime.CompilerServices;
 #if NET8_0_OR_GREATER
 using System.Collections.Frozen;
 #endif
@@ -138,12 +139,14 @@ namespace DotVVM.Framework.ViewModel.Serialization
                     
                     if (reader.ValueTextEquals("Key"u8))
                     {
+                        if (hasKey) ThrowDuplicateProperty("Key");
                         reader.AssertRead();
                         key = SystemTextJsonUtils.Deserialize<K>(ref reader, options)!;
                         hasKey = true;
                     }
                     else if (reader.ValueTextEquals("Value"u8))
                     {
+                        if (hasValue) ThrowDuplicateProperty("Value");
                         reader.AssertRead();
 
                         if (existingDict is {} && hasKey && existingDict.TryGetValue(key!, out var existingValue) && existingValue is {})
@@ -186,6 +189,10 @@ namespace DotVVM.Framework.ViewModel.Serialization
                 if (!hasKey || !hasValue) throw new JsonException("Missing Key or Value property in dictionary item.");
                 return new KeyValuePair<K, V>(key, value);
             }
+
+            [MethodImpl(MethodImplOptions.NoInlining)]
+            private static void ThrowDuplicateProperty(string name) =>
+                throw new JsonException($"KeyValuePair property '{name}' was specified more than once.");
 
             public override void Write(Utf8JsonWriter json, TDictionary value, JsonSerializerOptions options) =>
                 this.Write(json, value, options, null);

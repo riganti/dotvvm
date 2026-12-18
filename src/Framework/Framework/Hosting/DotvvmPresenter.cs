@@ -207,7 +207,7 @@ namespace DotVVM.Framework.Hosting
                         postData = await stream.ReadToMemoryAsync();
                     }
 
-                    context.ReceivedViewModelJson = JsonDocument.Parse(postData);
+                    context.ReceivedViewModelJson = JsonDocument.Parse(postData, SystemTextJsonUtils.PostbackDocumentOptions);
                     context.CsrfToken = ExtractCsrfToken(context.ReceivedViewModelJson.RootElement);
                     try
                     {
@@ -356,7 +356,7 @@ namespace DotVVM.Framework.Hosting
             {
                 using (var requestBody = ReadRequestBody(context.HttpContext.Request, routeName: null))
                 {
-                    postData = await JsonDocument.ParseAsync(requestBody, cancellationToken: context.RequestAborted);
+                    postData = await JsonDocument.ParseAsync(requestBody, SystemTextJsonUtils.PostbackDocumentOptions, context.RequestAborted);
                 }
                 context.ReceivedViewModelJson = postData;
 

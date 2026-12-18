@@ -11,6 +11,13 @@ namespace DotVVM.Framework.Utils
 {
     static class SystemTextJsonUtils
     {
+        internal static readonly JsonDocumentOptions PostbackDocumentOptions = new()
+        {
+#if NET10_0_OR_GREATER
+            AllowDuplicateProperties = false
+#endif
+        };
+
         /// <summary> Returns the property path to an unfinished JSON value </summary>
         public static string[] GetFailurePath(ReadOnlySpan<byte> data)
         {
