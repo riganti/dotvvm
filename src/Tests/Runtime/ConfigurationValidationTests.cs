@@ -154,6 +154,7 @@ namespace DotVVM.Framework.Tests.Runtime
             XAssert.ThrowsAny<Exception>(() => config.Markup.DefaultDirectives.Add(new("import", "ABC")));
             XAssert.ThrowsAny<Exception>(() => config.Markup.HtmlAttributeTransforms.Remove(new HtmlTagAttributePair { TagName = "a", AttributeName = "href" }));
             XAssert.ThrowsAny<Exception>(() => config.Runtime.ReloadMarkupFiles.Enable());
+            XAssert.ThrowsAny<Exception>(() => config.Runtime.MaxDiagnosticRecompileAttempts = 1);
             XAssert.ThrowsAny<Exception>(() => config.Runtime.GlobalFilters.Add(null));
             XAssert.ThrowsAny<Exception>(() => config.Security.ContentTypeOptionsHeader.IncludedRoutes.Add("abc"));
             XAssert.ThrowsAny<Exception>(() => config.Security.ContentTypeOptionsHeader.ExcludedRoutes.Add("abc"));
