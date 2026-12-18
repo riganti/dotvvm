@@ -80,7 +80,7 @@ export async function handleSpaNavigation(element: HTMLElement): Promise<DotvvmN
 
 export async function handleSpaNavigationCore(url: string | null, sender?: HTMLElement, handlePageNavigating?: (url: string) => void): Promise<DotvvmNavigationEventArgs> {
 
-    if (!url || url.indexOf("/") !== 0) {
+    if (!url || url[0] != '/' || new URL(url, location.href).origin != location.origin) {
         throw new Error("Invalid url for SPA navigation!");
     }
 
