@@ -17,7 +17,7 @@ export async function getJSON<T>(url: string, spaPlaceHolderUniqueId?: string, s
     }
     appendAdditionalHeaders(headers, additionalHeaders);
 
-    return await fetchJson<T>(url, { headers: headers, signal });
+    return await fetchJson<T>(url, { headers: headers, signal, mode: "same-origin" });
 }
 
 export async function postJSON<T>(url: string, postData: any, signal: AbortSignal | undefined, additionalHeaders?: { [key: string]: string }): Promise<WrappedResponse<T>> {
@@ -29,7 +29,7 @@ export async function postJSON<T>(url: string, postData: any, signal: AbortSigna
         postData = await compressString(postData, headers)
     }
 
-    return await fetchJson<T>(url, { body: postData, headers: headers, method: "POST", signal });
+    return await fetchJson<T>(url, { body: postData, headers: headers, method: "POST", signal, mode: "same-origin" });
 }
 
 export async function fetchJson<T>(url: string, init: RequestInit): Promise<WrappedResponse<T>> {
