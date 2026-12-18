@@ -7,6 +7,9 @@ using System.Linq;
 using System.Threading.Tasks;
 using DotVVM.Framework.Utils;
 using Microsoft.Extensions.DependencyInjection;
+#if NET8_0_OR_GREATER
+using System.Collections.Frozen;
+#endif
 
 namespace DotVVM.Framework.Hosting
 {
@@ -16,6 +19,16 @@ namespace DotVVM.Framework.Hosting
     /// </summary>
     public class LocalizablePresenter : IDotvvmPresenter
     {
+        // .NET allows any string in CultureInfo.GetCultureInfo (at least with ICU),
+        // and it will always cache the newly allocated CultureInfo leading to memory leak
+#if NET8_0_OR_GREATER
+        private static readonly FrozenSet<string> AvailableCultureNames = CultureInfo.GetCultures(CultureTypes.AllCultures)
+            .Select(c => c.Name).ToFrozenSet(StringComparer.OrdinalIgnoreCase);
+#else
+        private static readonly HashSet<string> AvailableCultureNames = CultureInfo.GetCultures(CultureTypes.AllCultures)
+            .Select(c => c.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+#endif
+
         private readonly Func<IDotvvmRequestContext, Task> nextPresenter;
         private readonly Func<IDotvvmRequestContext, CultureInfo?> getCulture;
 
@@ -56,7 +69,7 @@ namespace DotVVM.Framework.Hosting
                 context.RedirectToRoute(context.Route!.RouteName, routeParameters, query: context.HttpContext.Request.Query);
             }
             CultureInfo? getCulture(IDotvvmRequestContext context) =>
-                context.Parameters!.TryGetValue(name, out var value) && !string.IsNullOrEmpty(value as string) ? CultureInfo.GetCultureInfo((string)value!) : null;
+                context.Parameters!.TryGetValue(name, out var value) ? GetCultureFromRequest(value as string) : null;
             var presenter = new LocalizablePresenter(
                 redirectWhenNotFound ? WithRedirectOnFailure(redirect, getCulture) : getCulture,
                 context => context.Services.GetRequiredService<DotvvmPresenter>().ProcessRequest(context)
@@ -84,7 +97,7 @@ namespace DotVVM.Framework.Hosting
                 context.RedirectToUrl(url.ToString());
             }
             CultureInfo? getCulture(IDotvvmRequestContext context) =>
-                context.Query.TryGetValue(name, out var value) && !string.IsNullOrEmpty(value) ? CultureInfo.GetCultureInfo(value) : null;
+                context.Query.TryGetValue(name, out var value) ? GetCultureFromRequest(value) : null;
             var presenter = new LocalizablePresenter(
                 redirectWhenNotFound ? WithRedirectOnFailure(redirect, getCulture) : getCulture,
                 context => context.Services.GetRequiredService<DotvvmPresenter>().ProcessRequest(context)
@@ -92,9 +105,21 @@ namespace DotVVM.Framework.Hosting
             return _ => presenter;
         }
 
+        public static CultureInfo? GetCultureFromRequest(string? cultureName)
+        {
+            if (cultureName is null or "")
+                return null;
+
+            if (AvailableCultureNames.Contains(cultureName))
+                return CultureInfo.GetCultureInfo(cultureName);
+
+            throw new CultureNotFoundException(nameof(cultureName), cultureName, "The culture is not available on this system.");
+        }
+
         /// <summary>
         /// Wraps cultureGetter with error handling. It calls the doRedirect on errors,
-        /// and expects it to throw and exception (probably <see cref="DotvvmInterruptRequestExecutionException"/>)
+        /// and expects it to throw and exception (probably <see cref="DotvvmInterruptRequestExecutionException"/>).
+        /// Use the <see cref="GetCultureFromRequest" /> method to parse cultureName to avoid leaking memory
         /// </summary>
         public static Func<IDotvvmRequestContext, CultureInfo?> WithRedirectOnFailure(Action<IDotvvmRequestContext> doRedirect, Func<IDotvvmRequestContext, CultureInfo?> cultureGetter) =>
             context => {
