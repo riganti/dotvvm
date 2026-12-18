@@ -121,6 +121,57 @@ namespace DotVVM.Framework.Tests.ViewModel
         }
 
         [TestMethod]
+        public void DuplicateInputPropertyIsRejected()
+        {
+            const string json = """{"property ONE":null,"property ONE":"again"}""";
+            var readError = Assert.ThrowsException<JsonException>(() => Deserialize<TestViewModelWithBind>(json));
+            var populateError = Assert.ThrowsException<JsonException>(() => PopulateViewModel(json, new TestViewModelWithBind()));
+            StringAssert.Contains(readError.Message, "property ONE");
+            StringAssert.Contains(populateError.Message, "property ONE");
+        }
+
+        [TestMethod]
+        public void DuplicateIgnoredNamesAndNamesInSeparateObjectsAreAccepted()
+        {
+            var values = Deserialize<TestViewModelWithBind[]>(
+                """[{"unknown":1,"unknown":2,"ServerToClient":"a","ServerToClient":"b","property ONE":"first"},{"property ONE":"second"}]""");
+            Assert.AreEqual("default", values[0].ServerToClient);
+            Assert.AreEqual("first", values[0].P1);
+            Assert.AreEqual("second", values[1].P1);
+        }
+
+        [TestMethod]
+        public void DuplicateProtectedInputPropertyIsRejected()
+        {
+            Serialize(new TestViewModelWithEncryptedRenamedProperty { Secret = new RenamedProtectedData() }, out var encrypted);
+            var error = Assert.ThrowsException<JsonException>(() =>
+                Deserialize<TestViewModelWithEncryptedRenamedProperty>("""{"Secret":null,"Secret":null}""", encrypted));
+            StringAssert.Contains(error.Message, "Secret");
+        }
+
+        [TestMethod]
+        public void DuplicateInputPropertyBeyondFirstBitmapWordIsRejected()
+        {
+            var value = Deserialize<WideViewModel>("""{"P00":1,"P63":2,"P64":3,"P67":67}""");
+            Assert.AreEqual(1, value.P00);
+            Assert.AreEqual(2, value.P63);
+            Assert.AreEqual(3, value.P64);
+            Assert.AreEqual(67, value.P67);
+            var error = Assert.ThrowsException<JsonException>(() => Deserialize<WideViewModel>("""{"P67":1,"P67":2}"""));
+            StringAssert.Contains(error.Message, "P67");
+        }
+
+        public class WideViewModel
+        {
+            [JsonInclude]
+            public int P00, P01, P02, P03, P04, P05, P06, P07, P08, P09, P10, P11, P12, P13, P14, P15,
+                       P16, P17, P18, P19, P20, P21, P22, P23, P24, P25, P26, P27, P28, P29, P30, P31,
+                       P32, P33, P34, P35, P36, P37, P38, P39, P40, P41, P42, P43, P44, P45, P46, P47,
+                       P48, P49, P50, P51, P52, P53, P54, P55, P56, P57, P58, P59, P60, P61, P62, P63,
+                       P64, P65, P66, P67;
+        }
+
+        [TestMethod]
         public void Support_NestedProtectedData()
         {
             var obj = new TestViewModelWithNestedProtectedData() {
