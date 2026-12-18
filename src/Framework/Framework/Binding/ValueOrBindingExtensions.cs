@@ -212,15 +212,19 @@ public static class ValueOrBindingExtensions
                     new Tuple<IBinding>(binding),
                     new ObjectWithComparer<Expression>(optimizedExpr, ExpressionComparer.Instance)
                 },
-                () => binding.DeriveBinding(
-                        ExpressionUtils.Replace(
-                            optimizedExpr,
-                            Expression.Convert(
-                                binding.GetProperty<ParsedExpressionBindingProperty>().Expression,
-                                optimizedExpr.Parameters[0].Type
-                            )))
+                () => DeriveSelectedBinding(binding, optimizedExpr)
             );
     }
+
+    /// <summary> SelectImpl without cache </summary>
+    internal static IBinding DeriveSelectedBinding(IBinding binding, LambdaExpression mapping) =>
+        binding.DeriveBinding(
+            ExpressionUtils.Replace(
+                mapping,
+                Expression.Convert(
+                    binding.GetProperty<ParsedExpressionBindingProperty>().Expression,
+                    mapping.Parameters[0].Type
+                )));
 
     /// <summary> Maps the result of this binding with another expression. The expression is also translated to Javascript, so only translatable methods may be used.
     /// Note that this method is very fast, so use it carefully. Usage is server-side styles should be preferred over usage at runtime in custom controls. </summary>

@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Threading.Tasks;
 using DotVVM.Framework.Binding;
@@ -45,6 +46,35 @@ namespace DotVVM.Framework.Tests.ViewModel
             dataContextStack = DataContextStack.Create(vm.GetType());
             control = new DotvvmView() { DataContext = vm };
             dataSetBinding = ValueBindingExpression.CreateThisBinding<GridViewDataSet<TestDto>>(bindingService, dataContextStack);
+        }
+
+        [TestMethod]
+        public void GridViewDataSet_BindingCacheReleasesUnusedBindings()
+        {
+            var references = CacheTemporaryBindings();
+            GC.Collect(2, GCCollectionMode.Forced, blocking: true);
+            GC.WaitForPendingFinalizers();
+            GC.Collect(2, GCCollectionMode.Forced, blocking: true);
+
+            Assert.IsFalse(references.source.IsAlive);
+            Assert.IsFalse(references.grid.IsAlive);
+            Assert.IsFalse(references.pager.IsAlive);
+            GC.KeepAlive(commandProvider);
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private (WeakReference source, WeakReference grid, WeakReference pager) CacheTemporaryBindings()
+        {
+            var source = ValueBindingExpression.CreateBinding(bindingService, c => (GridViewDataSet<TestDto>)c[0]!, dataContextStack);
+            // Derived pager bindings inherit these resolvers, creating a reference back to the cache key.
+
+            var grid = commandProvider.GetGridViewBindings(dataContextStack, source, GridViewDataSetCommandType.Default);
+            var pager = commandProvider.GetDataPagerBindings(dataContextStack, source, GridViewDataSetCommandType.Default);
+
+            // check cache works:
+            Assert.AreSame(grid, commandProvider.GetGridViewBindings(dataContextStack, source, GridViewDataSetCommandType.Default));
+            Assert.AreSame(pager, commandProvider.GetDataPagerBindings(dataContextStack, source, GridViewDataSetCommandType.Default));
+            return (new(source), new(grid), new(pager));
         }
 
         [TestMethod]

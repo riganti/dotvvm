@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Linq.Expressions;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using DotVVM.Framework.Binding;
 using DotVVM.Framework.Binding.Expressions;
@@ -22,8 +23,8 @@ public class GridViewDataSetBindingProvider
 {
     private readonly BindingCompilationService service;
 
-    private readonly ConcurrentDictionary<(DataContextStack dataContextStack, IStaticValueBinding dataSetBinding, GridViewDataSetCommandType commandType), DataPagerBindings> dataPagerCommands = new();
-    private readonly ConcurrentDictionary<(DataContextStack dataContextStack, IStaticValueBinding dataSetBinding, GridViewDataSetCommandType commandType), GridViewBindings> gridViewCommands = new();
+    private readonly ConditionalWeakTable<IStaticValueBinding, ConcurrentDictionary<(DataContextStack dataContextStack, GridViewDataSetCommandType commandType), DataPagerBindings>> dataPagerCommands = new();
+    private readonly ConditionalWeakTable<IStaticValueBinding, ConcurrentDictionary<(DataContextStack dataContextStack, GridViewDataSetCommandType commandType), GridViewBindings>> gridViewCommands = new();
 
     public GridViewDataSetBindingProvider(BindingCompilationService service)
     {
@@ -33,13 +34,15 @@ public class GridViewDataSetBindingProvider
     /// <summary> Returns pre-created DataPager bindings for a given data context and data source (result is cached). </summary>
     public DataPagerBindings GetDataPagerBindings(DataContextStack dataContextStack, IStaticValueBinding dataSetBinding, GridViewDataSetCommandType commandType)
     {
-        return dataPagerCommands.GetOrAdd((dataContextStack, dataSetBinding, commandType), x => GetDataPagerCommandsCore(x.dataContextStack, x.dataSetBinding, x.commandType));
+        return dataPagerCommands.GetValue(dataSetBinding, static _ => new(concurrencyLevel: 1, capacity: 1))
+            .GetOrAdd((dataContextStack, commandType), x => GetDataPagerCommandsCore(x.dataContextStack, dataSetBinding, x.commandType));
     }
 
     /// <summary> Returns pre-created GridView bindings for a given data context and data source (result is cached). </summary>
     public GridViewBindings GetGridViewBindings(DataContextStack dataContextStack, IStaticValueBinding dataSetBinding, GridViewDataSetCommandType commandType)
     {
-        return gridViewCommands.GetOrAdd((dataContextStack, dataSetBinding, commandType), x => GetGridViewBindingsCore(x.dataContextStack, x.dataSetBinding, x.commandType));
+        return gridViewCommands.GetValue(dataSetBinding, static _ => new(concurrencyLevel: 1, capacity: 1))
+            .GetOrAdd((dataContextStack, commandType), x => GetGridViewBindingsCore(x.dataContextStack, dataSetBinding, x.commandType));
     }
 
     private DataPagerBindings GetDataPagerCommandsCore(DataContextStack dataContextStack, IStaticValueBinding dataSetBinding, GridViewDataSetCommandType commandType)
@@ -57,7 +60,7 @@ public class GridViewDataSetBindingProvider
         {
             if (typeof(T).IsAssignableFrom(dataSetExpr.Type))
             {
-                return (IStaticValueBinding<TResult>)ValueOrBindingExtensions.SelectImpl(dataSetBinding, expression);
+                return (IStaticValueBinding<TResult>)ValueOrBindingExtensions.DeriveSelectedBinding(dataSetBinding, expression);
             }
             else
             {
