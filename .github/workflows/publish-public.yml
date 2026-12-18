@@ -23,6 +23,17 @@ on:
         default: ""
         description: The version of the packages to publish publicly
         required: false
+      npm-tag:
+        type: string
+        default: "latest"
+        description: npm dist-tag for the selected packages (use a different tag for previews or backports)
+        required: true
+      dry-run:
+        type: boolean
+        default: false
+        description: Run the pipeline but don't actually publish anything.
+
+cache-mode: none
 
 jobs:
   copy-nuget-packages:
@@ -116,26 +127,47 @@ jobs:
             -username "${{ secrets.INTERNAL_NPM_USERNAME }}" `
             -email "${{ secrets.INTERNAL_NPM_EMAIL }}"
         shell: pwsh
-        working-directory: ./artifacts
 
-      - name: Download dotvvm-types
-        if: steps.include-check.outputs.match == 'true'
+      - name: Copy npm packages
         env:
+          INCLUDE: ${{ inputs.include }}
+          EXCLUDE: ${{ inputs.exclude }}
           VERSION: ${{ inputs.version }}
-        run: npm install --ignore-scripts "dotvvm-types${VERSION:+@$VERSION}"
-        working-directory: ./artifacts
-
-      - name: Publish dotvvm-types to registry.npmjs.org
-        if: steps.include-check.outputs.match == 'true'
-        env:
-          REQUESTED_VERSION: ${{ inputs.version }}
-        shell: pwsh
+          NPM_TAG: ${{ inputs.npm-tag }}
+          DRY_RUN: ${{ inputs.dry-run }}
         run: |
-          $version = (Get-Content -Raw package.json | ConvertFrom-Json).version
-          if ($env:REQUESTED_VERSION -and $version -cne $env:REQUESTED_VERSION) {
-            throw "Downloaded dotvvm-types@$version, expected $env:REQUESTED_VERSION."
+          $packages = @(
+            "dotvvm-types"
+          )
+
+          $selectedPackages = @($packages | Where-Object {
+            (($env:INCLUDE -eq '*') -or ($_ -match $env:INCLUDE)) -and
+              ([string]::IsNullOrWhiteSpace($env:EXCLUDE) -or ($_ -notmatch $env:EXCLUDE))
+          })
+
+          Write-Output "Publishing packages: $selectedPackages"
+
+          $packageTarballs = @()
+          if ($selectedPackages.Count -gt 0) {
+            $packageSpecs = @($selectedPackages | ForEach-Object {
+              if ([string]::IsNullOrWhiteSpace($env:VERSION)) { $_ } else { "$_@$env:VERSION" }
+            })
+            # Download release tarballs without installing dependencies or running package scripts.
+            $packResult = npm pack @packageSpecs --ignore-scripts --json
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $packageTarballs = ($packResult -join "`n") | ConvertFrom-Json
           }
-          $semver = [semver]$version
-          $channel = if ($semver.PreReleaseLabel) { 'preview' } else { 'release' }
-          npm publish --verbose --registry https://registry.npmjs.org/ --ignore-scripts --tag "$channel-$($semver.Major).$($semver.Minor)"
-        working-directory: ./artifacts/node_modules/dotvvm-types
+
+          $env:NODE_AUTH_TOKEN = ""
+          foreach ($tarball in $packageTarballs) {
+            if ($env:VERSION -and $tarball.version -cne $env:VERSION) {
+              throw "Downloaded $($tarball.id), expected $env:VERSION."
+            }
+            npm publish --verbose "./$($tarball.filename)" `
+                --registry https://registry.npmjs.org `
+                --ignore-scripts `
+                ${{ inputs.dry-run && '--dry-run' || '' }} --tag "$env:NPM_TAG"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+        shell: pwsh
+        working-directory: ./artifacts
