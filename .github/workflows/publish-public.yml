@@ -23,6 +23,11 @@ on:
         default: ""
         description: The version of the packages to publish publicly
         required: false
+      npm-tag:
+        type: string
+        default: "latest"
+        description: npm dist-tag for the selected packages (use a different tag for previews or backports)
+        required: true
       dry-run:
         type: boolean
         default: false
@@ -111,6 +116,7 @@ jobs:
           INCLUDE: ${{ inputs.include }}
           EXCLUDE: ${{ inputs.exclude }}
           VERSION: ${{ inputs.version }}
+          NPM_TAG: ${{ inputs.npm-tag }}
           DRY_RUN: ${{ inputs.dry-run }}
         run: |
           $packages = @(
@@ -132,16 +138,20 @@ jobs:
               if ([string]::IsNullOrWhiteSpace($env:VERSION)) { $_ } else { "$_@$env:VERSION" }
             })
             # Download release tarballs without installing dependencies or running package scripts.
-            $packageTarballs = @(npm pack @packageSpecs --ignore-scripts --silent)
+            $packResult = npm pack @packageSpecs --ignore-scripts --json
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $packageTarballs = ($packResult -join "`n") | ConvertFrom-Json
           }
 
           $env:NODE_AUTH_TOKEN = ""
           foreach ($tarball in $packageTarballs) {
-            npm publish --verbose "./$tarball" `
+            if ($env:VERSION -and $tarball.version -cne $env:VERSION) {
+              throw "Downloaded $($tarball.id), expected $env:VERSION."
+            }
+            npm publish --verbose "./$($tarball.filename)" `
                 --registry https://registry.npmjs.org `
                 --ignore-scripts `
-                ${{ inputs.dry-run && '--dry-run' || '' }} --tag latest
+                ${{ inputs.dry-run && '--dry-run' || '' }} --tag "$env:NPM_TAG"
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
         shell: pwsh
