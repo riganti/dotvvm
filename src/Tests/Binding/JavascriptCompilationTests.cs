@@ -14,6 +14,7 @@ using DotVVM.Framework.Compilation.Javascript.Ast;
 using DotVVM.Framework.Testing;
 using DotVVM.Framework.Configuration;
 using System.Linq.Expressions;
+using DotVVM.Framework.Binding.Expressions;
 using Microsoft.Extensions.DependencyInjection;
 using DotVVM.Framework.Utils;
 using DotVVM.Framework.ViewModel;
@@ -1496,6 +1497,15 @@ namespace DotVVM.Framework.Tests.Binding
         {
             var result = CompileBinding(csharp, typeof(TestViewModel));
             Assert.AreEqual(js, result);
+        }
+
+        static DotvvmControl CreateControlWithDataContext(object viewModel, out DataContextStack dataContext)
+        {
+            dataContext = bindingHelper.CreateDataContext(new[] { viewModel.GetType() });
+            var control = new PlaceHolder();
+            control.SetDataContextType(dataContext);
+            control.DataContext = viewModel;
+            return control;
         }
 
         public class TestMarkupControl: DotvvmMarkupControl

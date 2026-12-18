@@ -26,7 +26,7 @@ namespace DotVVM.Framework.Configuration
         /// Limit of forced recompile runs from the compilation status page, if running in Production environment.
         /// Default is 100, 0 means no re-compilation is allowed, set to int.MaxValue to effectively disable the limit.
         /// </summary>
-        [JsonPropertyName("maxDiagnosticRecompileAttempts")]
+        [JsonProperty("maxDiagnosticRecompileAttempts")]
         public int MaxDiagnosticRecompileAttempts
         {
             get { return maxDiagnosticRecompileAttempts; }
