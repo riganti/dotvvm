@@ -249,6 +249,8 @@ try {
             "--no-restore", `
             "--logger", `
             "trx;LogFileName=$TrxName", `
+            "--logger", `
+            "console;verbosity=normal", `
             "-p:WarningLevel=0", `
             "--filter", `
             "Category!=prod-only&Category!=aspnetcore-latest-only", `
