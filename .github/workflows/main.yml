@@ -231,7 +231,7 @@ jobs:
   ui-tests:
     name: UI tests
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 50
+    timeout-minutes: 70
     permissions:
       contents: read
       checks: write # Required by .github/test-report.

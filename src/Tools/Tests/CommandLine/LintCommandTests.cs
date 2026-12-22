@@ -36,6 +36,9 @@ namespace DotVVM.CommandLine.Tests
                 ArgumentList = { "exec", cliAssembly, "lint", "--no-color", "--verbose-build-output" }
             };
             startInfo.EnvironmentVariables.Remove("DOTVVM_ROOT");
+            // Maybe maybe this somehow prevents hangs on CI
+            startInfo.Environment["MSBUILDDISABLENODEREUSE"] = "1";
+            startInfo.Environment["UseSharedCompilation"] = "false";
 
             using var process = Process.Start(startInfo)!;
             var standardOutput = process.StandardOutput.ReadToEndAsync();
