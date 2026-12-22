@@ -23,6 +23,12 @@ namespace DotVVM.Framework.Configuration
         public DotvvmGlobal3StateFeatureFlag ReloadMarkupFiles { get; } = new("Dotvvm3StateFeatureFlag.ReloadMarkupFiles");
 
         /// <summary>
+        /// Controls which routes load the Hot Reload client, provided that Hot Reload is registered and debug mode is enabled.
+        /// </summary>
+        [JsonPropertyName("hotReload")]
+        public DotvvmFeatureFlag HotReload { get; } = new(nameof(HotReload), enabled: true);
+
+        /// <summary>
         /// Limit of forced recompile runs from the compilation status page, if running in Production environment.
         /// Default is 100, 0 means no re-compilation is allowed, set to int.MaxValue to effectively disable the limit.
         /// </summary>
@@ -47,7 +53,7 @@ namespace DotVVM.Framework.Configuration
         /// </summary>
         [JsonPropertyName("compressPostbacks")]
         public Dotvvm3StateFeatureFlag CompressPostbacks { get; } = new("DotvvmFeatureFlag.CompressPostbacks");
-        
+
         /// <summary> Maximum size of command/staticCommand request body after decompression (does not affect file upload). Default = 128MB, lower limit is a basic protection against decompression bomb attack. Set to -1 to disable the limit. </summary>
         [JsonPropertyName("maxPostbackSizeBytes")]
         public long MaxPostbackSizeBytes { get; set; } = 1024 * 1024 * 128; // 128 MB
@@ -107,6 +113,7 @@ namespace DotVVM.Framework.Configuration
             this.isFrozen = true;
             FreezableList.Freeze(ref _globalFilters);
             ReloadMarkupFiles.Freeze();
+            HotReload.Freeze();
             DebugResources.Freeze();
             ExplicitAssemblyLoading.Freeze();
         }

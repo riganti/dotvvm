@@ -14,7 +14,7 @@ namespace DotVVM.HotReload
 
         public string GetHeadContents(IDotvvmRequestContext context, Exception ex)
         {
-            if (context.Configuration.Debug)
+            if (HotReloadPageFilter.IsEnabled(context))
             {
                 using var textWriter = new StringWriter();
                 var writer = new HtmlWriter(textWriter, context);
