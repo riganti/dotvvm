@@ -93,14 +93,16 @@
 
   <ItemGroup>
     <!-- the wildcard would not work in Target.Inputs, it only works in Include -->
-    <TypescriptFile Include="Scripts/**/*.tsx;Scripts/**/*.ts" />
+    <TypescriptFile Include="Scripts/**/*.tsx;Scripts/**/*.ts;Scripts/**/*.svelte" />
+    <TypescriptFile Include="package.json;package-lock.json;yarn.lock;.yarnrc.yml;rollup.config.js;tsconfig*.json" />
+    <TypescriptFile Include="../../Framework/JsComponent.React/dist/dotvvm-react.js;../../Framework/JsComponent.Svelte/dist/index.js" />
   </ItemGroup>
 
   <ItemGroup>
     <Folder Include="Properties\" />
   </ItemGroup>
   <!-- BeforeBuild is ran for every target framework. However, unless its input files change, this target is skipped. -->
-  <Target Name="CompileJS" Inputs="@(TypescriptFile);package.json" Outputs="script/react-app.js script/svelte-app.js" BeforeTargets="DispatchToInnerBuilds;BeforeBuild">
+  <Target Name="CompileJS" Inputs="@(TypescriptFile)" Outputs="script/react-app.js;script/svelte-app.js" BeforeTargets="DispatchToInnerBuilds;BeforeBuild">
 
     <PropertyGroup>
       <EnvOverrides>NO_COLOR=1;FORCE_COLOR=0;TERM=dumb</EnvOverrides>
