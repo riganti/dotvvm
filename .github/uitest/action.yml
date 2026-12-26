@@ -50,6 +50,16 @@ runs:
   - if: ${{ runner.os == 'Windows' }}
     run: choco install dotnet-aspnetcoremodule-v2 -y
     shell: pwsh
+  # Without WebSockets, SignalR (DotVVM hot reload) falls back to long-running HTTP requests. They use up Chrome's
+  # per-host connection limit, and page loads then wait up to a minute for a free connection.
+  - if: ${{ runner.os == 'Windows' }}
+    name: Enable IIS WebSockets
+    run: |
+      dism.exe /Online /Enable-Feature /FeatureName:IIS-WebSockets /All /NoRestart
+      # 3010 = success, restart required
+      if ($LASTEXITCODE -notin 0, 3010) { throw "Enabling IIS WebSockets failed with exit code $LASTEXITCODE." }
+      $global:LASTEXITCODE = 0
+    shell: pwsh
   - if: ${{ runner.os == 'Windows' }}
     run: iisreset
     shell: pwsh
