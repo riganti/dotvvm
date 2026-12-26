@@ -6,6 +6,14 @@ inputs:
     default: src/DotVVM.sln
     description: Path to a Visual Studio solution
     required: false
+  cache-js:
+    default: "false"
+    description: Whether to reuse the framework JavaScript built by an earlier run from the same sources. Do not enable it for releases.
+    required: false
+  cache-samples-js:
+    default: "false"
+    description: The same for the JavaScript of the sample applications. Only for jobs which build the samples.
+    required: false
 
 runs:
   using: composite
@@ -52,6 +60,52 @@ runs:
     shell: bash
     env:
       SLN: ${{ inputs.sln }}
+
+  # JavaScript bundles. There are two caches, because some jobs do not build the samples.
+  - if: ${{ inputs.cache-js == 'true' }}
+    id: js-framework
+    uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+    with:
+      path: src/Framework/Framework/obj/javascript
+      key: ${{ runner.os }}-js-framework-${{ hashFiles('src/Framework/Framework/Resources/Scripts/**', 'src/Framework/Framework/*.json', 'src/Framework/Framework/build.js', 'src/Framework/Framework/yarn.lock', 'src/Framework/Framework/.yarnrc.yml', 'src/Framework/Framework/DotVVM.Framework.csproj') }}
+  - if: ${{ inputs.cache-samples-js == 'true' }}
+    id: js-samples
+    uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+    with:
+      path: |
+        src/Samples/Common/script/react-app.js
+        src/Samples/Common/script/react-app.js.map
+        src/Samples/Common/script/svelte-app.js
+        src/Samples/Common/script/svelte-app.js.map
+        src/Samples/Common/node_modules/bulma/css/bulma.css
+        src/Framework/JsComponent.React/dist
+        src/Framework/JsComponent.Svelte/dist
+      key: ${{ runner.os }}-js-samples-${{ hashFiles('src/Samples/Common/Scripts/react/**', 'src/Samples/Common/Scripts/svelte/**', 'src/Samples/Common/package*.json', 'src/Samples/Common/tsconfig*.json', 'src/Samples/Common/rollup.config.js', 'src/Samples/Common/yarn.lock', 'src/Samples/Common/.yarnrc.yml', 'src/Samples/Common/DotVVM.Samples.Common.csproj', 'src/Framework/JsComponent.React/**', 'src/Framework/JsComponent.Svelte/**') }}
+  # MSBuild skips the JavaScript build when its outputs are newer than the sources, which were just checked out
+  - if: ${{ steps.js-framework.outputs.cache-hit == 'true' }}
+    run: find src/Framework/Framework/obj/javascript -type f -exec touch {} +
+    shell: bash
+  # The stylesheet is used by a sample page at runtime.
+  - if: ${{ steps.js-samples.outputs.cache-hit == 'true' }}
+    run: |
+      files=(
+        src/Framework/JsComponent.React/dist/dotvvm-react.js
+        src/Framework/JsComponent.Svelte/dist/index.js
+        src/Samples/Common/node_modules/bulma/css/bulma.css
+        src/Samples/Common/script/react-app.js
+        src/Samples/Common/script/svelte-app.js
+      )
+      for file in "${files[@]}"; do
+        if [ ! -f "$file" ]; then
+          # With this old date, all restored files are older than the sources, so MSBuild builds everything again.
+          # Failing here would block all runs until someone deletes the cache, because caches cannot be overwritten.
+          echo "::warning::$file is missing in the JavaScript cache, the sample JavaScript will be built again."
+          touch -c -t 200001010000 "${files[@]}"
+          exit 0
+        fi
+      done
+      touch "${files[@]}"
+    shell: bash
 
   # restore dotnet tools
   - run: dotnet tool restore

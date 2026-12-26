@@ -42,6 +42,7 @@ jobs:
     - name: Set up
       uses: $/.github/setup
       with:
+        cache-js: true
         sln: src/DotVVM.Crossplatform.slnf
 
     # no reason to Spam with warnings when normal build fails
@@ -98,6 +99,9 @@ jobs:
         persist-credentials: false
     - name: Set up
       uses: $/.github/setup
+      with:
+        cache-js: true
+        cache-samples-js: true
     - name: MSBuild build
       run: msbuild src/DotVVM.sln -v:m -t:Clean,Build -p:Configuration=Release -p:WarningLevel=0
 
@@ -119,6 +123,7 @@ jobs:
     - name: Set up
       uses: $/.github/setup
       with:
+        cache-js: true
         sln: src/DotVVM.Crossplatform.slnf
     - name: Tests (net8.0)
       uses: $/.github/unittest
@@ -198,6 +203,8 @@ jobs:
     - name: Set up
       uses: $/.github/setup
       with:
+        cache-js: true
+        cache-samples-js: true
         sln: src/DotVVM.Crossplatform.slnf
     - name: CommandLine tests
       uses: $/.github/clitests
@@ -276,6 +283,8 @@ jobs:
     - name: Set up
       uses: $/.github/setup
       with:
+        cache-js: true
+        cache-samples-js: true
         sln: ${{ env.SLN }}
     - name: Run UI tests
       uses: $/.github/uitest
