@@ -14,6 +14,10 @@ namespace DotVVM.Samples.Tests.Control
 {
     public class SpaContentPlaceHolderTests : AppSeleniumTest
     {
+        // The URL changes before the page content does, so the first span can still belong to the previous page
+        private static void AssertPageALoaded(IBrowserWrapper browser) =>
+            browser.WaitFor(() => AssertUI.TextEquals(browser.ElementAt("span", 0), "0", waitForOptions: WaitForOptions.Disabled), 8000);
+
         [Fact]
         [SampleReference(nameof(SamplesRouteUrls.ControlSamples_SpaContentPlaceHolder_HistoryApi_Default))]
         [SampleReference(nameof(SamplesRouteUrls.ControlSamples_SpaContentPlaceHolder_HistoryApi_PageA))]
@@ -39,7 +43,7 @@ namespace DotVVM.Samples.Tests.Control
                 AssertUI.UrlEquals(browser, browser.BaseUrl + SamplesRouteUrls.ControlSamples_SpaContentPlaceHolder_HistoryApi_PageA + "/16");
 
                 // test first page
-                AssertUI.TextEquals(browser.ElementAt("span", 0), "0");
+                AssertPageALoaded(browser);
                 browser.Click("input[type=button]");
                 browser.Click("input[type=button]");
                 browser.Click("input[type=button]");
@@ -63,7 +67,7 @@ namespace DotVVM.Samples.Tests.Control
                 AssertUI.UrlEquals(browser, browser.BaseUrl + SamplesRouteUrls.ControlSamples_SpaContentPlaceHolder_HistoryApi_PageA + "/16");
 
                 // test first page
-                AssertUI.TextEquals(browser.ElementAt("span", 0), "0");
+                AssertPageALoaded(browser);
                 browser.Click("input[type=button]");
                 browser.Click("input[type=button]");
                 browser.Click("input[type=button]");
@@ -78,7 +82,7 @@ namespace DotVVM.Samples.Tests.Control
                 AssertUI.UrlEquals(browser, browser.BaseUrl + SamplesRouteUrls.ControlSamples_SpaContentPlaceHolder_HistoryApi_PageA + "/15");
 
                 // test the redirect outside SPA
-                AssertUI.TextEquals(browser.ElementAt("span", 0), "0");
+                AssertPageALoaded(browser);
                 browser.FindElements("a").Single(l => l.GetText().Contains("Exit SPA")).Click();
                 AssertUI.UrlEquals(browser, browser.BaseUrl + SamplesRouteUrls.ComplexSamples_TaskList_ServerRenderedTaskList);
             });
@@ -132,7 +136,7 @@ namespace DotVVM.Samples.Tests.Control
                 AssertUI.UrlEquals(browser, browser.BaseUrl + SamplesRouteUrls.ControlSamples_SpaContentPlaceHolder_HistoryApi_PageA + "/16");
 
                 // test first page
-                AssertUI.TextEquals(browser.ElementAt("span", 0), "0");
+                AssertPageALoaded(browser);
                 browser.Click("input[type=button]");
                 browser.Click("input[type=button]");
                 browser.Click("input[type=button]");
@@ -156,7 +160,7 @@ namespace DotVVM.Samples.Tests.Control
                 AssertUI.UrlEquals(browser, browser.BaseUrl + SamplesRouteUrls.ControlSamples_SpaContentPlaceHolder_HistoryApi_PageA + "/16");
 
                 // test first page
-                AssertUI.TextEquals(browser.ElementAt("span", 0), "0");
+                AssertPageALoaded(browser);
                 browser.Click("input[type=button]");
                 browser.Click("input[type=button]");
                 browser.Click("input[type=button]");
@@ -171,7 +175,7 @@ namespace DotVVM.Samples.Tests.Control
                 AssertUI.UrlEquals(browser, browser.BaseUrl + SamplesRouteUrls.ControlSamples_SpaContentPlaceHolder_HistoryApi_PageA + "/15");
 
                 // test the redirect outside SPA
-                AssertUI.TextEquals(browser.ElementAt("span", 0), "0");
+                AssertPageALoaded(browser);
                 browser.FindElements("a").Single(l => l.GetText().Contains("Exit SPA")).Click();
                 AssertUI.UrlEquals(browser, browser.BaseUrl + SamplesRouteUrls.ComplexSamples_TaskList_ServerRenderedTaskList);
             });

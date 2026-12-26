@@ -18,10 +18,12 @@ namespace DotVVM.Samples.Tests.Complex
                 var addButton = browser.ElementAt("a", 1);
                 var recalculateButton = browser.ElementAt("a", 2);
 
-                // add lines
-                addButton.Click();
-                addButton.Click();
-                addButton.Click();
+                // add lines, one at a time because a postback started before the previous one finishes replaces its result
+                for (var row = 2; row <= 4; row++)
+                {
+                    addButton.Click();
+                    browser.WaitFor(() => table.ElementAt("tr", row).ElementAt("td", 5), 5000);
+                }
 
                 // fill second line
                 var cells = table.ElementAt("tr", 2).FindElements("td");

@@ -58,8 +58,9 @@ namespace DotVVM.Samples.Tests.Complex
                 //mark last task as completed
                 browser.Last("a").Click();
 
-                AssertUI.ClassAttribute(browser.Last(".table tr"), a => a.Contains("completed"),
-                    "Last task is not marked as completed.");
+                // the postback replaces the server-rendered rows, so the last row has to be found again in each attempt
+                browser.WaitFor(() => AssertUI.ClassAttribute(browser.Last(".table tr"), a => a.Contains("completed"),
+                    "Last task is not marked as completed.", waitForOptions: WaitForOptions.Disabled), 8000);
             });
         }
 
