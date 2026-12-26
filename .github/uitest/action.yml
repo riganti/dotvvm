@@ -22,6 +22,10 @@ inputs:
     default: ""
     description: Optional path base for ASP.NET Core sample apps
     required: false
+  tests:
+    default: ""
+    description: Which tests to run on Windows - Feature, Other (everything except Feature), or empty for all
+    required: false
   github-token:
     description: GitHub token so that test results can be uploaded
     required: true
@@ -69,8 +73,10 @@ runs:
       -SamplesProfile "seleniumconfig.owin.$env:BROWSER.json"
       -TrxName "ui-test-results-$env:BROWSER-$env:RUNNER_OS.trx"
       -Config "$env:BUILD_CONFIGURATION"
+      -Tests "$env:TESTS"
     shell: pwsh
     env:
+      TESTS: ${{ inputs.tests }}
       BROWSER: ${{ inputs.browser }}
       BUILD_CONFIGURATION: ${{ inputs.build-configuration }}
       DOTVVM_SAMPLES_CONFIG_PROFILE: ${{ inputs.samples-config }}
@@ -81,6 +87,6 @@ runs:
   - uses: $/.github/test-report
     with:
       trx-path: artifacts/test/ui-test-results-${{ inputs.browser }}-${{ runner.os }}.trx
-      report-name: ${{ inputs.browser }}-tests-${{ runner.os }}-${{ inputs.runtime-environment }}-${{ inputs.samples-config }}
+      report-name: ${{ inputs.browser }}-tests-${{ runner.os }}-${{ inputs.runtime-environment }}-${{ inputs.samples-config }}${{ inputs.tests }}
       report-title: UI Test Results from ${{ inputs.browser }} on ${{ runner.os }}
       github-token: ${{ inputs.github-token }}

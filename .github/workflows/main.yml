@@ -245,10 +245,17 @@ jobs:
         samples-config: [Default]
         path-base: [""]
         include:
+          # Windows is the slowest, so its tests are split into two jobs
           - browser: chrome
             os: windows-2022
             environment: Development
             samples-config: Default
+            tests: Feature
+          - browser: chrome
+            os: windows-2022
+            environment: Development
+            samples-config: Default
+            tests: Other
           - browser: firefox
             os: ubuntu-latest
             environment: Development
@@ -286,3 +293,4 @@ jobs:
         runtime-environment: "${{ matrix.environment }}"
         samples-config: "${{ matrix.samples-config }}"
         path-base: "${{ matrix.path-base }}"
+        tests: "${{ matrix.tests }}"
