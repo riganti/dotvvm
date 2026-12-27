@@ -15,10 +15,16 @@ runs:
   - uses: nuget/setup-nuget@fd55a6f3b34392fa83fde1454582407d8c714123 # v4.0
     with:
       nuget-version: '6.x'
+  # The C: drive of the Windows runners is slow. Unpacking the package cache is much faster on the workspace drive.
+  - if: ${{ runner.os == 'Windows' }}
+    run: | # zizmor: ignore[github-env] -- The value is only derived from the runner's workspace drive.
+      $packages = Join-Path (Split-Path -Qualifier $env:GITHUB_WORKSPACE) 'nuget-packages'
+      "NUGET_PACKAGES=$packages" >> $env:GITHUB_ENV
+    shell: pwsh
   - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
     id: nuget-cache
     with:
-      path: ~/.nuget/packages
+      path: ${{ env.NUGET_PACKAGES || '~/.nuget/packages' }}
       key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj') }}
       restore-keys: ${{ runner.os }}-nuget-
 
