@@ -104,8 +104,9 @@ namespace DotVVM.Samples.Tests.Complex
                 // check if validation error is displayed
                 AssertUI.InnerTextEquals(browser.Single("span[data-ui='sample-text']"), string.Empty);
 
-                // go to default page
+                // go to default page, both pages have a button with the same id
                 browser.ElementAt("a", 0).Click();
+                browser.WaitFor(() => AssertUI.InnerTextEquals(browser.Single("h2"), "Default", waitForOptions: WaitForOptions.Disabled), 8000);
 
                 // click to check if validation error disapeared
                 browser.Single("#validated-command").Click();
