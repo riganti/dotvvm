@@ -26,8 +26,8 @@ namespace DotVVM.Samples.Tests.Feature
                 // go to page 2
                 browser.ElementAt("a", 1).Click();
 
-                // check url and page contents
-                AssertUI.TextEquals(browser.Single("h2"), "Page2");
+                // check url and page contents, the h2 can still belong to page 1
+                browser.WaitFor(() => AssertUI.TextEquals(browser.Single("h2"), "Page2", waitForOptions: WaitForOptions.Disabled), 8000);
                 AssertUI.Url(browser, s => s.Contains("FeatureSamples/SpaBackNavigation/Page2"));
 
                 // go to PDF document
