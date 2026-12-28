@@ -9,6 +9,17 @@ param(
     [string] $reportTitle,
     [string] $githubToken)
 
+$trxNamespace = @{
+    trx = "http://microsoft.com/schemas/VisualStudio/TeamTest/2010"
+}
+$trxXml = [xml][System.IO.File]::ReadAllText($trxPath)
+$failedTests = @(Select-Xml -Xml $trxXml -Namespace $trxNamespace -XPath "//trx:UnitTestResult[@outcome='Failed']")
+if ($failedTests.Length -eq 0) {
+    # checked before the GitHubActions module is installed, because that takes a while on Windows
+    Write-Host "All tests in '$trxPath' have passed. No report is needed."
+    exit 0
+}
+
 if (-not (Get-Module -ListAvailable GitHubActions)) {
     Install-Module GitHubActions -Force
 }
@@ -122,16 +133,6 @@ function Publish-ToCheckRun {
         }
     }
     Invoke-WebRequest -Headers $hdr $url -Method Post -Body ($bdy | ConvertTo-Json)
-}
-
-$trxNamespace = @{
-    trx = "http://microsoft.com/schemas/VisualStudio/TeamTest/2010"
-}
-$trxXml = [xml][System.IO.File]::ReadAllText($trxPath)
-$failedTests = Select-Xml -Xml $trxXml -Namespace $trxNamespace -XPath "//trx:UnitTestResult[@outcome='Failed']"
-if ($failedTests.Length -eq 0) {
-    Write-ActionInfo "All tests have passed. No report is needed."
-    exit 0
 }
 
 Write-ActionInfo "Generating Markdown Report from TRX file"
