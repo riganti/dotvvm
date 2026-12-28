@@ -28,18 +28,7 @@ namespace DotVVM.Framework.Configuration
             services.Services.AddSingleton<IMarkupFileLoader, HotReloadAggregateMarkupFileLoader>();
 
             services.Services.Configure<DotvvmConfiguration>(RegisterResources);
-            services.Services.AddTransient<ResourceManager>(provider =>
-            {
-                var manager = new ResourceManager(provider.GetRequiredService<DotvvmResourceRepository>());
-                var config = provider.GetRequiredService<DotvvmConfiguration>();
-                if (config.Debug)
-                {
-                    manager.AddRequiredResource("dotvvm-hotreload");
-                }
-
-                return manager;
-            });
-
+            services.Services.Configure<DotvvmRuntimeConfiguration>(runtime => runtime.GlobalFilters.Add(new HotReloadPageFilter()));
             services.Services.AddSingleton<IErrorPageExtension, HotReloadErrorPageExtension>();
         }
 

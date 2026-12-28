@@ -103,6 +103,11 @@ namespace DotVVM.Samples.BasicSamples
 
             config.Resources.RegisterStylesheetFile("bulma", "node_modules/bulma/css/bulma.css");
 
+#if CI
+            // Opening of SignalR connections slows down the Windows UI suite, probably.
+            // It's 5x faster with hotreload disabled
+            config.Runtime.HotReload.DisableForAllRoutes().IncludeRoute("FeatureSamples_HotReload_ViewChanges");
+#endif
             config.Runtime.CompressPostbacks.IncludeRoute("FeatureSamples_PostBack_RequestCompression");
             if (config.ExperimentalFeatures.LazyCsrfToken.Enabled)
                 config.ExperimentalFeatures.LazyCsrfToken.ExcludeRoute("FeatureSamples_PostBack_RequestCompression");
