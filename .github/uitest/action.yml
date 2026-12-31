@@ -47,9 +47,6 @@ runs:
       DOTVVM_TEST_PATH_BASE: ${{ inputs.path-base }}
       GITHUB_TOKEN: ${{ inputs.github-token }}
 
-  - if: ${{ runner.os == 'Windows' }}
-    run: choco install dotnet-aspnetcoremodule-v2 -y
-    shell: pwsh
   # Without WebSockets, SignalR (DotVVM hot reload) falls back to long-running HTTP requests. They use up Chrome's
   # per-host connection limit, and page loads then wait up to a minute for a free connection.
   - if: ${{ runner.os == 'Windows' }}

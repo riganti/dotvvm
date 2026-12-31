@@ -145,6 +145,30 @@ function Start-Sample {
     }
 }
 
+# Runs a published ASP.NET Core sample as its own process, IIS would need the ASP.NET Core Module for it
+function Start-CoreSample {
+    param (
+        [string][parameter(Position = 0)]$path,
+        [int][parameter(Position = 1)]$port
+    )
+    $process = Start-Process -PassThru -NoNewWindow -FilePath "dotnet.exe" -WorkingDirectory $path -ArgumentList `
+        "$(Split-Path -Leaf $path).dll", `
+        "--urls", "http://localhost:$port/", `
+        "--environment", "Development"
+
+    for ($i = 0; $i -lt 60 -and -not $process.HasExited; $i++) {
+        try {
+            [System.Net.Sockets.TcpClient]::new("localhost", $port).Dispose()
+            return $process
+        }
+        catch {
+            Start-Sleep -Milliseconds 500
+        }
+    }
+    Stop-Process -Force -InputObject $process -ErrorAction SilentlyContinue
+    throw "The sample in '$path' did not start."
+}
+
 function Stop-Sample {
     param ([string][parameter(Position = 0)]$sampleName)
     Invoke-Cmds "Stop sample '$sampleName'" {
@@ -198,6 +222,7 @@ function Test-Sample {
     }
 }
 
+$samplesApiAspNetCoreProcess = $null
 try {
     # this is needed because of IIS
     Invoke-RequiredCmds "Check if Administrator" {
@@ -237,7 +262,7 @@ try {
     Test-Sample $samplesOwinName $samplesOwinPort
     Start-Sample $samplesApiOwinName $samplesApiOwinPath $samplesApiOwinPort
     Test-Sample $samplesApiOwinName $samplesApiOwinPort
-    Start-Sample $samplesApiAspNetCoreName $samplesApiAspNetCorePath $samplesApiAspNetCorePort
+    $samplesApiAspNetCoreProcess = Start-CoreSample $samplesApiAspNetCorePath $samplesApiAspNetCorePort
     Test-Sample $samplesApiAspNetCoreName $samplesApiAspNetCorePort
 
     Invoke-RequiredCmds "Run UI tests" {
@@ -264,9 +289,11 @@ try {
 
 }
 finally {
+    if ($samplesApiAspNetCoreProcess) {
+        Stop-Process -Force -InputObject $samplesApiAspNetCoreProcess -ErrorAction SilentlyContinue
+    }
     Test-Sample $samplesOwinName $samplesOwinPort
     Stop-Sample $samplesOwinName
     Stop-Sample $samplesApiOwinName
-    Stop-Sample $samplesApiAspNetCoreName
 }
 
