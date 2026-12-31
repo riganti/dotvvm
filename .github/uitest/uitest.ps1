@@ -5,7 +5,8 @@ param(
     [string] $samplesOwinPort = "5407",
     [string] $samplesApiOwinPort = "61453",
     [string] $samplesApiAspNetCorePort = "50001",
-    [string] $trxName = "ui-test-results.trx")
+    [string] $trxName = "ui-test-results.trx",
+    [string] $tests = "")
 
 # set the codepage to UTF-8
 chcp 65001
@@ -240,6 +241,14 @@ try {
     Start-Sample $samplesApiAspNetCoreName $samplesApiAspNetCorePath $samplesApiAspNetCorePort
     Test-Sample $samplesApiAspNetCoreName $samplesApiAspNetCorePort
 
+    $filter = "Category!=prod-only&Category!=aspnetcore-latest-only"
+    if ($tests -eq "Feature") {
+        $filter += "&FullyQualifiedName~DotVVM.Samples.Tests.Feature."
+    }
+    elseif ($tests -eq "Other") {
+        $filter += "&FullyQualifiedName!~DotVVM.Samples.Tests.Feature."
+    }
+
     Invoke-RequiredCmds "Run UI tests" {
         $uiTestProcess = Start-Process -PassThru -NoNewWindow -FilePath "dotnet.exe" -ArgumentList `
             "test", `
@@ -253,7 +262,7 @@ try {
             "console;verbosity=normal", `
             "-p:WarningLevel=0", `
             "--filter", `
-            "Category!=prod-only&Category!=aspnetcore-latest-only", `
+            "$filter", `
             "--results-directory", `
             "$testResultsDir"
         Wait-Process -InputObject $uiTestProcess
