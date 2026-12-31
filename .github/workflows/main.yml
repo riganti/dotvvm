@@ -102,7 +102,7 @@ jobs:
       run: msbuild src/DotVVM.sln -v:m -t:Clean,Build -p:Configuration=Release -p:WarningLevel=0
 
   dotnet-unit-tests:
-    name: .NET unit tests
+    name: .NET unit tests (${{ matrix.os }}${{ matrix.framework == 'net472' && ', net472' || '' }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     permissions:
@@ -112,6 +112,11 @@ jobs:
       fail-fast: false # don't kill tests when one environment fails
       matrix:
         os: [ubuntu-latest, windows-2022, macOS-latest]
+        framework: [net8.0]
+        include:
+          # .NET Framework tests take as long as the .NET ones, so they get their own runner
+          - os: windows-2022
+            framework: net472
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
@@ -122,6 +127,7 @@ jobs:
         sln: src/DotVVM.Crossplatform.slnf
     - name: Tests (net8.0)
       uses: $/.github/unittest
+      if: ${{ matrix.framework == 'net8.0' }}
       with:
         project: src/Tests
         name: framework-tests
@@ -138,7 +144,7 @@ jobs:
     #     target-framework: net7.0
     - name: Tests (net472)
       uses: $/.github/unittest
-      if: ${{ (matrix.os == 'windows-2022') && (success() || failure()) }}
+      if: ${{ matrix.framework == 'net472' }}
       with:
         project: src/Tests
         name: framework-tests
@@ -147,7 +153,7 @@ jobs:
         target-framework: net472
     - name: Analyzers.Tests (net8.0)
       uses: $/.github/unittest
-      if: ${{ success() || failure() }}
+      if: ${{ matrix.framework == 'net8.0' && (success() || failure()) }}
       with:
         project: src/Analyzers/Analyzers.Tests
         name: analyzers-tests
@@ -164,7 +170,7 @@ jobs:
     #     target-framework: net7.0
     - name: Adapters.WebForms.Tests (net472)
       uses: $/.github/unittest
-      if: matrix.os == 'windows-2022'
+      if: ${{ matrix.framework == 'net472' && (success() || failure()) }}
       with:
         project: src/Adapters/Tests/WebForms
         name: webforms-adapters-tests

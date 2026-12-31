@@ -45,7 +45,7 @@ runs:
   - run: dotnet test
       "$PROJECT"
       --framework "$TARGET_FRAMEWORK"
-      --no-restore
+      --no-build
       --logger "GitHubActions;report-warnings=true"
       --logger "trx;LogFileName=${GITHUB_WORKSPACE}/artifacts/test/unit-test-results-${TEST_NAME}-${TARGET_FRAMEWORK}-Debug.trx"
       --configuration Debug
@@ -58,7 +58,7 @@ runs:
   - run: dotnet test
       "$PROJECT"
       --framework "$TARGET_FRAMEWORK"
-      --no-restore
+      --no-build
       --logger "GitHubActions;report-warnings=true"
       --logger "trx;LogFileName=${GITHUB_WORKSPACE}/artifacts/test/unit-test-results-${TEST_NAME}-${TARGET_FRAMEWORK}-Release.trx"
       --configuration Release
